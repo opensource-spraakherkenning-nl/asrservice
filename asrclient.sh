@@ -18,13 +18,15 @@ username=
 password=
 URL=
 language=en
+multipart=0
 
-while getopts 'hu:p:U:l:' opt; do
+while getopts 'hu:p:U:l:M' opt; do
     case $opt in
         U) URL=$OPTARG ;;
         u) username=$OPTARG ;;
         p) password=$OPTARG ;;
         l) language=$OPTARG ;;
+        M) multipart=1 ;;
         h) usage ;;
         \?) usage ;;
         :) usage ;;
@@ -67,12 +69,25 @@ project=$(uuidgen)
 echo "Creating project $project">&2
 curl -sS -X PUT "$@" "$URL/$language/$project" || die "Failed to create project"
 
-#shellcheck disable=SC2086
-for f in $files; do
-    #upload files
-    echo "Uploading $f">&2
-    curl -vS -X PUT "$@" --header "Content-Type: audio/wav" "$URL/$language/$project/inputwav/$(basename "$f")" --data-binary "@$f" || die_with_cleanup "Failed to upload file $f"
-done
+if [ "$multipart" -eq 1 ]; then
+    #upload all in one big multipart request
+    uploadargs=
+    for f in $files; do
+        uploadargs="$uploadargs -F inputwav=@$f;filename=$(basename "$f");type=audio/wav"
+    done
+    #shellcheck disable=SC2086
+    echo $uploadargs>&2
+    #shellcheck disable=SC2086
+    curl -vS -X POST "$@" $uploadargs "$URL/$language/$project/upload"  || die_with_cleanup "Failed to upload file $f"
+else
+    #upload one by one
+    #shellcheck disable=SC2086
+    for f in $files; do
+        #upload files
+        echo "Uploading $f">&2
+        curl -vS -X PUT "$@" --header "Content-Type: audio/wav" "$URL/$language/$project/inputwav/$(basename "$f")" --data-binary "@$f" || die_with_cleanup "Failed to upload file $f"
+    done
+fi
 
 #start project
 curl -sS -X POST "$@" --form "diarization=1" "$URL/$language/$project"
