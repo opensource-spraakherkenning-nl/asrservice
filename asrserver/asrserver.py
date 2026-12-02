@@ -61,10 +61,15 @@ def process(filename: str, diarize: bool, min_speakers: int, max_speakers: int, 
     result = model.transcribe(audio, batch_size=batch_size)
     result = whisperx.align(result["segments"], alignmodel, metadata, audio, device, return_char_alignments=return_char_alignments)
     if diarize:
+        kwargs = {}
         if min_speakers < max_speakers:
-            diarize_segments = diarize_model(audio, min_speakers=min_speakers, max_speakers=max_speakers)
-        else:
-            diarize_segments = diarize_model(audio)
+            kwargs['min_speakers'] = min_speakers
+            kwargs['max_speakers'] = max_speakers
+        elif min_speakers:
+            kwargs['min_speakers'] = min_speakers
+        elif max_speakers:
+            kwargs['max_speakers'] = max_speakers
+        diarize_segments = diarize_model(audio, **kwargs)
         result = whisperx.assign_word_speakers(diarize_segments, result)
 
     if not 'language' in result:
