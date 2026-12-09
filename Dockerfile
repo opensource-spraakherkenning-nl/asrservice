@@ -28,7 +28,7 @@ ENV HF_TOKEN=""
 # Install all global dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends cargo rustc curl ca-certificates netcat-openbsd make python3-pip ffmpeg zip git gettext-base && \
-    cargo install --root /usr --git https://codeberg.org/proycon/clam --branch clam-4.0 && \
+    cargo install --root /usr clam-server && \
     pip install --break-system-packages git+https://github.com/Andrej730/whisperX@support-python-3.14 #this is temporary until whisperX > 3.8.6 is released, clam from git is also temporary until 4.0 is released on crates.io
 
 # Add the sources of this webservice
